@@ -1,0 +1,68 @@
+version: '3.8'
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "8080:8080"
+    environment:
+      - MONGODB_URI=mongodb://mongodb:27017/weiqi
+      - REDIS_URL=redis:6379
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - JWT_SECRET=your_jwt_secret_here
+    depends_on:
+      - mongodb
+      - redis
+      - ollama
+    volumes:
+      - ./backend:/app
+    networks:
+      - weiqi-network
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - REACT_APP_API_URL=http://localhost:8080
+      - REACT_APP_WS_URL=ws://localhost:8080
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    networks:
+      - weiqi-network
+
+  mongodb:
+    image: mongo:latest
+    ports:
+      - "27017:27017"
+    volumes:
+      - ./volume/database/mongodb:/data/db
+    environment:
+      - MONGO_INITDB_DATABASE=weiqi
+    networks:
+      - weiqi-network
+
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - ./volume/database/redis:/data
+    command: redis-server --appendonly yes
+    networks:
+      - weiqi-network
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ./volume/database/ollama:/root/.ollama
+    networks:
+      - weiqi-network
+
+networks:
+  weiqi-network:
+    driver: bridge
